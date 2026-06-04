@@ -5,7 +5,7 @@
     title: "DDS 계층 속 XTypes",
     html: `
       <h2>01. DDS 계층 속 XTypes</h2>
-      <p class="lead">DDS를 계층으로 보면 헷갈림이 줄어듭니다. XTypes와 CDR은 DCPS API나 RTPS discovery 자체가 아니라, <strong>Topic 데이터 타입과 그 데이터의 표현 방식</strong>을 다룹니다.</p>
+      <p class="lead"> XTypes와 CDR은 DCPS API나 RTPS discovery 자체가 아니라, <strong>Topic 데이터 타입과 그 데이터의 표현 방식</strong>을 다룹니다.</p>
       <div class="diagram">
         <div class="flow">
           <div class="node"><strong>Application</strong><br /><span class="small">사용자 데이터</span></div>
@@ -36,18 +36,19 @@
       </table>
 
       <h3>CDR과 PL_CDR의 차이점</h3>
-      <p>위 그림의 <strong>CDR/XCDR</strong> 칸은 "Topic 데이터를 네트워크로 보낼 때 어떤 바이트 모양으로 바꿀까"를 다룹니다. 여기서 자주 만나는 두 방식이 <strong>plain CDR</strong>과 <strong>PL_CDR</strong>입니다.</p>
+      <p>위 표의 <strong>CDR/XCDR</strong> 칸은 "Topic 데이터를 네트워크로 보낼 때 어떤 바이트 모양으로 바꿀까"를 다룹니다. 여기서 자주 만나는 두 방식이 <strong>plain CDR</strong>과 <strong>PL_CDR</strong>입니다.</p>
       <p>쉽게 말하면 <strong>plain CDR</strong>은 필드 값을 약속된 순서대로 줄줄이 적는 방식이고, <strong>PL_CDR</strong>은 각 필드에 "몇 번 필드인지"와 "몇 바이트인지"를 붙여서 적는 방식입니다. 그래서 plain CDR은 작고 단순하지만 양쪽이 같은 구조를 알고 있어야 하고, PL_CDR은 조금 더 크지만 모르는 필드를 건너뛰기 쉽습니다.</p>
+      <p>여기서 말하는 필드는 데이터 타입의 필드가 아닌 직렬화/역직렬화할 때의 각 필드를 의미합니다.</p>
       <table>
         <thead><tr><th>구분</th><th>CDR (PLAIN_CDR)</th><th>PL_CDR (Parameter List CDR)</th></tr></thead>
         <tbody>
           <tr><td>기록 방식</td><td>필드 값을 선언 순서대로 바로 기록</td><td>필드마다 <code>(member id, length, value)</code> 묶음으로 기록</td></tr>
           <tr><td>읽는 방법</td><td>수신측이 "첫 번째는 id, 두 번째는 speed..."처럼 같은 순서를 알고 있어야 함</td><td>수신측이 member id를 보고 아는 필드는 읽고, 모르는 필드는 length만큼 건너뜀</td></tr>
           <tr><td>장점</td><td>헤더가 거의 없어 payload가 작고 빠름</td><td>필드 추가·삭제·순서 변경에 더 유연함</td></tr>
-          <tr><td>대표 용도</td><td>일반 Topic 데이터, FINAL/APPENDABLE 타입의 기본 표현</td><td>Discovery(SPDP, SEDP) 데이터, XCDR1 MUTABLE 타입</td></tr>
+          <tr><td>대표 용도</td><td>일반 Topic 데이터, FINAL/APPENDABLE 타입의 기본 표현</td><td>Discovery(SPDP, SEDP) 데이터</td></tr>
         </tbody>
       </table>
-      <p>핵심은 이름 그대로 <strong>PL = Parameter List</strong>입니다. PL_CDR은 데이터를 하나의 긴 구조체로만 보지 않고, 여러 개의 parameter 목록으로 봅니다. 각 parameter 앞에는 id와 length가 있으므로, 수신측은 자신이 이해하는 id만 처리하고 나머지는 length만큼 건너뛸 수 있습니다. 이 성질이 XTypes에서 <strong>MUTABLE</strong> 타입이 필드 추가·삭제·순서 변경을 버틸 수 있는 기반입니다.</p>
+      <p>핵심은 이름 그대로 <strong>PL = Parameter List</strong>입니다. PL_CDR은 데이터를 하나의 긴 구조체로만 보지 않고, 여러 개의 parameter 목록으로 봅니다. 각 parameter 앞에는 id와 length가 있으므로, 수신측은 자신이 이해하는 id만 처리하고 나머지는 length만큼 건너뛸 수 있습니다.</p>
       <p>반대로 plain CDR은 필드마다 id와 length를 붙이지 않습니다. 그래서 payload는 더 작고 처리도 단순하지만, reader가 writer와 같은 필드 순서와 타입을 알고 있다는 전제가 필요합니다. 중간에 필드가 하나 추가되면 그 뒤 바이트를 어디서부터 어떻게 읽어야 하는지 헷갈릴 수 있습니다.</p>
       <p>Discovery 데이터가 PL_CDR을 쓰는 이유도 같습니다. SPDP·SEDP에서 주고받는 정보는 QoS, 타입 정보, vendor 확장값처럼 선택적이고 계속 늘어날 수 있는 parameter 집합입니다. 따라서 <strong>모르는 parameter는 건너뛰고 아는 parameter만 읽는 방식</strong>이 필요하고, 그래서 <code>ParticipantBuiltinTopicData</code>와 <code>Publication/Subscription BuiltinTopicData</code>가 PL_CDR ParameterList 모양으로 직렬화됩니다.</p>
       <p>실제로 어느 방식인지는 payload 맨 앞 <strong>2바이트 encapsulation 식별자</strong>로 구분됩니다. int2DDS는 표준 RTPS 식별자를 그대로 enum으로 가지고 있습니다.</p>
@@ -73,19 +74,18 @@ pub enum EncodingKind {
     title: "왜 XCDR인가",
     html: `
       <h2>01-A. 왜 XCDR이 필요한가</h2>
-      <p class="lead">기존의 <strong>CDR</strong>은 "publisher와 subscriber가 똑같은 타입을 공유한다"를 전제로 합니다. 하지만 분산 시스템에서 publisher와 subscriber는 서로 다른 시점에 배포·업그레이드될 수 있으므로 타입이 조금씩 달라질 수 있습니다. 이로 인해 <strong>XCDR</strong>(Extended CDR)이 등장했고 XCDR은 이 간극을 메우기 위한 CDR 확장 규칙입니다.</p>
+      <p class="lead">기존의 <strong>CDR</strong>은 "publisher와 subscriber가 똑같은 타입을 공유한다"를 전제로 합니다. 하지만 DDS에서 publisher와 subscriber는 서로 다른 시점에 빌드 및 배포될 수 있으므로 타입이 조금씩 달라질 수 있습니다. 이러한 문제를 해결하기 위해 <strong>XCDR</strong>(Extended CDR)이 등장했고 XCDR은 이 간극을 메우기 위한 CDR 확장 규칙입니다.</p>
 
       <table>
         <thead><tr><th>기존 CDR의 문제</th><th>XCDR의 해법</th></tr></thead>
         <tbody>
           <tr><td>멤버를 선언 순서대로 그냥 이어 붙임 → 멤버 하나만 추가·삭제해도 그 뒤 layout이 전부 어긋남</td><td><strong>DHEADER / EMHEADER</strong> 같은 framing을 넣어 수신측이 모르는·추가된 멤버를 건너뛸 수 있게 함</td></tr>
-          <tr><td>모르는 멤버를 건너뛸 길이·헤더 정보가 없음 → 수신측이 정확히 같은 타입이어야 역직렬화 가능</td><td>멤버 단위 길이 정보로 <strong>전방·후방 호환</strong> 확보 → 버전이 달라도 통신 가능</td></tr>
+          <tr><td>모르는 멤버를 건너뛸 길이·헤더 정보가 없음 → 수신측이 정확히 같은 타입이어야 역직렬화 가능</td><td>멤버 단위 길이 정보가 있어 <strong>전방·후방 호환</strong> 확보 → 버전이 달라도 통신 가능</td></tr>
           <tr><td>확장성(extensibility) 개념이 없어 운영 중 타입 진화 불가</td><td><strong>FINAL / APPENDABLE / MUTABLE</strong> 확장성 종류 도입</td></tr>
-          <tr><td>64-bit 타입을 항상 8-byte로 align → padding 낭비</td><td>XCDR2(PLAIN_CDR2)는 4-byte align으로 줄여 <strong>패킹 효율 ↑</strong></td></tr>
         </tbody>
       </table>
 
-      <p>요약하면 XCDR의 목적은 <strong>타입 진화(type evolution)</strong>입니다. publisher가 오늘 쓰는 타입에 내일 필드가 하나 추가돼도, 이미 떠 있는 subscriber가 깨지지 않고 계속 매칭·통신할 수 있어야 합니다. 이런 표현 방식의 차이를 어디에 어떻게 끼워 넣을지 정리한 것이 다음 절의 <strong>XTypes 4영역</strong>입니다.</p>
+      <p>요약하면 XCDR의 목적은 <strong>타입 진화(type evolution)</strong>에 대응하기 위해 정의한입니다. publisher가 오늘 쓰는 타입에 내일 필드가 하나 추가돼도, 이미 떠 있는 subscriber가 깨지지 않고 계속 매칭·통신할 수 있어야 합니다.</p>
     `
   },
   {
@@ -93,8 +93,8 @@ pub enum EncodingKind {
     no: "02",
     title: "XTypes 4영역",
     html: `
-      <h2>02. XTypes의 4영역 — 한눈에 보기</h2>
-      <p class="lead">XTypes 스펙은 서로 관련된 <strong>네 가지</strong>를 정의합니다.</p>
+      <h2>02. XTypes의 4영역</h2>
+      <p class="lead">XTypes 스펙은 크게 <strong>네 가지</strong> 영역으로 구분하여 정의되어 있습니다.</p>
 
       <div class="diagram">
         <div class="flow">
@@ -107,16 +107,6 @@ pub enum EncodingKind {
           <div class="node"><strong>Language Binding</strong><br /><span class="small">프로그램이 어떻게 다루나</span></div>
         </div>
       </div>
-
-      <table>
-        <thead><tr><th>영역</th><th>답하는 질문</th><th>대표 개념</th></tr></thead>
-        <tbody>
-          <tr><td><strong>1) Type System</strong></td><td>DDS Topic에 어떤 타입을 쓸 수 있고, 어떻게 진화·상속·호환되나?</td><td>Primitive / Aggregated / Collection / Alias, Extensibility(Final/Appendable/Mutable), is-assignable-from</td></tr>
-          <tr><td><strong>2) Type Representation</strong></td><td>타입 자체를 외부(파일/네트워크)에 어떻게 적나?</td><td>IDL · XML · XSD · <strong>TypeObject</strong>(binary, 네트워크용)</td></tr>
-          <tr><td><strong>3) Data Representation</strong></td><td>값(객체)을 어떤 바이트 배열로 보내나?</td><td>XCDR1(PLAIN_CDR + PL_CDR), XCDR2(PLAIN_CDR2 + DELIMITED_CDR + PL_CDR2), XML</td></tr>
-          <tr><td><strong>4) Language Binding</strong></td><td>애플리케이션이 type과 data 객체에 어떻게 접근하나?</td><td>Plain(IDL→코드 생성) / Dynamic(DynamicType + DynamicData)</td></tr>
-        </tbody>
-      </table>
 
       <h3>각 영역은 무엇을 책임지는가?</h3>
       <div class="accordion">
@@ -161,7 +151,7 @@ pub enum EncodingKind {
         <div class="acc-item">
           <button class="acc-title">3) Data Representation — 값을 바이트로 적는 방법 <span>＋</span></button>
           <div class="acc-body">
-            <p>실제 sample 값(객체)을 네트워크에 보내거나 파일에 저장하기 위해 바이트 배열로 직렬화하는 방식입니다. 흔히 "data serialization" 또는 "data marshaling"이라고 부릅니다.</p>
+            <p>실제 sample 값(객체)을 네트워크에 보내거나 파일에 저장하기 위해 바이트 배열로 직렬화/역직렬화하는 방식입니다.</p>
             <ul>
               <li><strong>XCDR1</strong>: PLAIN_CDR(FINAL/APPENDABLE) + PL_CDR(MUTABLE). 기존 CDR 호환.</li>
               <li><strong>XCDR2</strong>: PLAIN_CDR2 + DELIMITED_CDR(APPENDABLE에 DHEADER) + PL_CDR2(MUTABLE에 EMHEADER). XTypes 1.2+ 권장.</li>
@@ -203,22 +193,6 @@ pub enum EncodingKind {
           </div>
         </div>
       </div>
-
-      <div class="accordion">
-        <div class="acc-item open">
-          <button class="acc-title">Type System이 답하는 4가지 질문 <span>＋</span></button>
-          <div class="acc-body">
-            <table>
-              <thead><tr><th>질문</th><th>대답</th><th>대표 개념</th></thead>
-              <tbody>
-                <tr><td>어떤 타입을 쓸 수 있나?</td><td>Type의 종류를 정의</td><td>Primitive / Aggregated / Collection / Alias</td></tr>
-                <tr><td>나중에 바꿔도 되나?</td><td>Type의 확장성을 정의</td><td>Final / Appendable / Mutable</td></tr>
-                <tr><td>어떻게 진화·상속되나?</td><td>Type의 관계를 정의</td><td>Evolution / Single Inheritance / Sparse types</td></tr>
-                <tr><td>서로 통신해도 되나?</td><td>Type의 호환성을 정의</td><td>is-assignable-from</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
 
         <div class="acc-item">
           <button class="acc-title">1) Type의 종류 — 4가지 카테고리 <span>＋</span></button>
@@ -353,7 +327,7 @@ struct VehicleLocation : Location {
         <div class="acc-item">
           <button class="acc-title">4) Type의 호환성 — is-assignable-from <span>＋</span></button>
           <div class="acc-body">
-            <p>호환성 검사는 <strong>"Writer가 발행한 타입의 값을 Reader 타입의 값으로 받을 수 있는가?"</strong>를 묻는 함수입니다. 이게 endpoint matching의 사전 조건이 됩니다 — 호환되지 않으면 매칭 자체가 일어나지 않습니다.</p>
+            <p>호환성 검사는 <strong>"Writer가 발행한 타입의 데이터를 Reader 타입의 데이터로 받을 수 있는가?"</strong>를 검증하는 함수입니다. 이게 endpoint matching의 사전 조건이 됩니다 — 호환되지 않으면 매칭 자체가 일어나지 않습니다.</p>
 
             <table>
         <thead><tr><th>검사 항목</th><th>내용</th></tr></thead>
@@ -389,21 +363,6 @@ pub enum TypeCompatibilityError {
         <li><strong>DisallowTypeCoercion</strong> — TypeIdentifier hash가 완전히 같아야만 OK. Minimal Network Interoperability Profile의 기본.</li>
         <li><strong>AllowTypeCoercion</strong> — TypeObject까지 받아서 위 표의 항목을 하나씩 확인. Basic Network Interoperability Profile (TypeLookup 필요).</li>
       </ul>
-          </div>
-        </div>
-
-        <div class="acc-item">
-          <button class="acc-title">스펙이 정의한 Type System의 위치 (7.2 ~ 7.2.4 매핑) <span>＋</span></button>
-          <div class="acc-body">
-            <table>
-              <thead><tr><th>스펙 절</th><th>다루는 내용</th><th>본 절에서의 위치</th></tr></thead>
-              <tbody>
-                <tr><td>7.2.2 Type System Model</td><td>UML로 정의된 추상 타입 모델</td><td>"4가지 카테고리"</td></tr>
-                <tr><td>7.2.3 Type Extensibility and Mutability</td><td>Final / Appendable / Mutable 프레임워크</td><td>"확장성" 절</td></tr>
-                <tr><td>7.2.4 Type Compatibility</td><td>is-assignable-from 규칙</td><td>"호환성" 절</td></tr>
-                <tr><td>7.2.1.1 ~ 7.2.1.3</td><td>Evolution / Inheritance / Sparse — 비공식 설명</td><td>"관계" 절</td></tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </div>
@@ -453,10 +412,11 @@ struct VehicleStatus {
       <div class="diagram"><div class="flow">
         <div class="node"><strong>IDL/XML</strong><br /><span class="small">사람이 작성</span></div>
         <span class="arrow">→</span>
-        <div class="node"><strong>컴파일 타임</strong><br /><span class="small">code-gen + TypeObject 추출</span></div>
+        <div class="node"><strong>컴파일 타임</strong><br /><span class="small">code-gen 시 TypeObject 동시 생성</span></div>
         <span class="arrow">→</span>
         <div class="node"><strong>TypeObject (binary)</strong><br /><span class="small">discovery payload</span></div>
       </div></div>
+      <p class="small">※ TypeObject <strong>생성</strong>은 컴파일 타임(code-gen 경로), 네트워크로의 <strong>교환</strong>은 런타임 discovery 시점입니다.</p>
 
       <h3>각 표현에서 같은 타입은 어떻게 보이나</h3>
       <div class="tabs" data-tabs>
@@ -602,7 +562,7 @@ struct Telemetry {
         </div>
 
         <div class="acc-item">
-          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@must_understand</code></span><span class="acc-desc">— 모르면 sample discard</span><span class="acc-meta"><span class="tag">member</span><span class="acc-caret">＋</span></span></button>
+          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@must_understand</code></span><span class="acc-desc">— 모르면 sample discard</span><span class="acc-meta"><span class="tag">member</span><span class="tag warn">int2DDS 미지원</span><span class="acc-caret">＋</span></span></button>
           <div class="acc-body">
             <p>Mutable type에서 Reader가 <strong>모르는 member_id</strong>를 만났을 때의 정책을 강제합니다. <code>@must_understand</code>가 붙은 멤버가 들어오면 Reader는 그 sample 전체를 <strong>discard</strong> 해야 합니다 (기본은 silently skip).</p>
             <p>안전 임계(예: <code>safety_override</code>)나 보안 관련 필드에 사용. 모든 <code>@key</code> 멤버는 자동으로 must_understand로 간주됩니다.</p>
@@ -615,7 +575,7 @@ struct Brake {
         </div>
 
         <div class="acc-item">
-          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@external</code></span><span class="acc-desc">— 별도 힙에 저장 (indirection)</span><span class="acc-meta"><span class="tag">member</span><span class="acc-caret">＋</span></span></button>
+          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@external</code></span><span class="acc-desc">— 별도 힙에 저장 (indirection)</span><span class="acc-meta"><span class="tag">member</span><span class="tag warn">int2DDS 미지원</span><span class="acc-caret">＋</span></span></button>
           <div class="acc-body">
             <p>멤버를 <strong>포인터로 간접 참조</strong>하라는 힌트입니다. wire 표현은 동일하지만 language binding에서 smart pointer(C++ <code>shared_ptr</code>)/Rust <code>Box</code>로 매핑되어 (1) 큰 멤버를 inline 저장하지 않거나 (2) 재귀 자료구조를 표현할 때 사용합니다.</p>
             <pre><code>struct Node {
@@ -637,7 +597,7 @@ struct Brake {
         </div>
 
         <div class="acc-item">
-          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@non_serialized</code></span><span class="acc-desc">— wire에 포함하지 않음</span><span class="acc-meta"><span class="tag">member</span><span class="acc-caret">＋</span></span></button>
+          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@non_serialized</code></span><span class="acc-desc">— wire에 포함하지 않음</span><span class="acc-meta"><span class="tag">member</span><span class="tag warn">int2DDS 미지원</span><span class="acc-caret">＋</span></span></button>
           <div class="acc-body">
             <p>해당 멤버는 직렬화 대상에서 제외되며 wire에 나타나지 않습니다. local 캐시·파생 값·디버그 핸들 등 송수신할 필요 없는 필드에 사용합니다.</p>
             <pre><code>struct Frame {
@@ -691,7 +651,7 @@ struct DeviceState {
         </div>
 
         <div class="acc-item">
-          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@nested</code></span><span class="acc-desc">— top-level topic으로 쓰지 못하게 표시</span><span class="acc-meta"><span class="tag">type</span><span class="acc-caret">＋</span></span></button>
+          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@nested</code></span><span class="acc-desc">— top-level topic으로 쓰지 못하게 표시</span><span class="acc-meta"><span class="tag">type</span><span class="tag warn">int2DDS 미지원</span><span class="acc-caret">＋</span></span></button>
           <div class="acc-body">
             <p>이 type은 다른 struct의 멤버로만 쓰이고, 그 자체로 DDS topic이 될 수 없도록 표시합니다. tool이 topic 후보 목록을 만들 때 제외하는 용도.</p>
             <pre><code>@nested
@@ -768,7 +728,7 @@ struct Modern { ... };</code></pre>
         </div>
 
         <div class="acc-item">
-          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@verbatim("language", "code")</code></span><span class="acc-desc">— 언어별 코드 주입</span><span class="acc-meta"><span class="tag">type/member</span><span class="tag warn">int2DDS 부분 지원</span><span class="acc-caret">＋</span></span></button>
+          <button class="acc-title acc-title--anno"><span class="acc-head"><code>@verbatim("language", "code")</code></span><span class="acc-desc">— 언어별 코드 주입</span><span class="acc-meta"><span class="tag">type/member</span><span class="tag warn">int2DDS 미지원</span><span class="acc-caret">＋</span></span></button>
           <div class="acc-body">
             <p>특정 language binding의 generated code에 임의의 코드 조각을 삽입합니다. 보통 helper method를 추가하거나 vendor-specific pragma를 끼워 넣을 때 사용. wire 영향 없음.</p>
             <pre><code>struct Pose {
@@ -1092,7 +1052,7 @@ let location: String = data.get("location").unwrap_or_default();</code></pre>
     no: "05-B",
     title: "XCDR1 / XCDR2",
     html: `
-      <h2>05-B. XCDR1 / XCDR2: XTypes 시대의 데이터 표현</h2>
+      <h2>05-B. XCDR1 / XCDR2: CDR의 확장</h2>
       <p class="lead">XTypes는 타입 메타데이터만 정의하지 않습니다. 타입이 실제 네트워크로 전송될 때 어떤 바이트 표현을 사용할지도 함께 정의합니다.</p>
       <div class="callout good"><strong>한 줄 요약:</strong> 기존 CDR은 같은 타입을 안다는 전제의 순차 직렬화, XCDR1은 CDR 호환성을 유지한 XTypes 표현, XCDR2는 타입 진화와 skip을 더 명확히 지원하는 표현입니다.</div>
 
